@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ShadowGrid — Tactical Stealth AI Visualizer</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- Main 60fps Canvas -->
+      <canvas id="game-canvas" aria-label="ShadowGrid Tactical Stealth Simulation"></canvas>
+
+      <!-- Top Floating Tactical Bar -->
+      <header class="hud-top">
+        <div class="hud-group brand-group">
+          <div class="brand">
+            <span class="brand-dot"></span>
+            <span class="brand-title">SHADOWGRID</span>
+          </div>
+          <div id="level-buttons" class="segmented" role="group" aria-label="Level Select"></div>
+        </div>
+
+        <div class="hud-group center-group">
+          <button id="btn-mode" class="mode-toggle smart" type="button" title="Toggle Smart vs Simple Guard AI (M)">
+            <span class="pulse-dot"></span>
+            <span id="mode-label">SMART AI</span>
+            <span class="kbd-mini">M</span>
+          </button>
+
+          <button id="btn-heatmap" class="hud-btn active" type="button" title="Toggle Suspicion Belief Heatmap (H)">
+            <span>HEATMAP</span>
+            <span class="kbd-mini">H</span>
+          </button>
+
+          <button id="btn-audio" class="hud-btn active" type="button" title="Toggle Synthesized SFX">
+            <span class="icon-label">SFX</span>
+          </button>
+
+          <div class="timer-pill" title="Round Timer">
+            <span class="timer-label">TIME</span>
+            <span id="round-timer" class="mono">0.0s</span>
+          </div>
+        </div>
+
+        <div class="hud-group right-group">
+          <div class="inspector-anchor">
+            <button id="btn-verified" class="verified-badge verified" type="button" title="View Automated BFS Level Validation">
+              <span class="v-dot"></span>
+              <span class="badge-text">Level Verified</span>
+            </button>
+            <div id="inspector-popover" class="inspector-popover">
+              <div id="inspector-body"></div>
+            </div>
+          </div>
+
+          <button id="btn-telemetry" class="hud-btn" type="button" title="Open Play-Test Log & CSV Export (T)">
+            <span>LOG</span>
+            <span id="telemetry-count" class="count-chip">0</span>
+          </button>
+
+          <button id="btn-restart" class="hud-btn icon-only" type="button" title="Restart Round (R)">
+            <span>↻</span>
+            <span class="kbd-mini">R</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Bottom AI Reasoning Ticker & Stance Indicator -->
+      <footer class="hud-bottom">
+        <div class="ticker-shell">
+          <div class="ticker-header">
+            <span class="ticker-dot"></span>
+            <span>AI REASONING</span>
+          </div>
+          <div id="ticker-list" class="ticker-list"></div>
+        </div>
+
+        <div class="bottom-right-pills">
+          <span id="stance-badge" class="stance-pill walk">WALK</span>
+          <div class="legend-strip" title="Heatmap Gradient">
+            <span>LOW</span>
+            <span class="heat-bar"></span>
+            <span>HIGH</span>
+          </div>
+        </div>
+      </footer>
+
+      <!-- Initial Briefing Overlay -->
+      <div id="briefing-overlay" class="overlay">
+        <div class="briefing-card">
+          <div class="briefing-eyebrow">TACTICAL STEALTH · AI REASONING VISUALIZER</div>
+          <h1>SHADOW<span>GRID</span></h1>
+          <p class="briefing-desc">
+            Infiltrate to the glowing <strong>Extraction Zone</strong> unseen. Four patrol guards share a
+            wall-blocked probabilistic <strong>Belief Heatmap</strong> — with zero access to your true
+            coordinates outside raycasted sight and acoustics.
+          </p>
+
+          <div class="controls-grid">
+            <div class="ctrl"><kbd>WASD</kbd><span>Move</span></div>
+            <div class="ctrl"><kbd>Shift</kbd><span>Sneak (quiet)</span></div>
+            <div class="ctrl"><kbd>Space</kbd><span>Sprint (loud)</span></div>
+            <div class="ctrl"><kbd>Click</kbd><span>Throw Pebble</span></div>
+            <div class="ctrl"><kbd>H</kbd><span>Heatmap</span></div>
+            <div class="ctrl"><kbd>M</kbd><span>Smart / Simple AI</span></div>
+            <div class="ctrl"><kbd>1-3</kbd><span>Switch Level</span></div>
+            <div class="ctrl"><kbd>R</kbd><span>Instant Restart</span></div>
+          </div>
+
+          <div class="briefing-footer">
+            <label class="tester-field">
+              <span>TESTER ID</span>
+              <input id="briefing-tester-id" type="text" maxlength="24" placeholder="Tester-01" />
+            </label>
+            <button id="btn-start" class="btn-primary" type="button">ENTER SIMULATION →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Round Result Overlay -->
+      <div id="result-overlay" class="overlay hidden">
+        <div class="result-card">
+          <div id="result-tag" class="result-tag">OPERATION COMPLETE</div>
+          <h2 id="result-title">EXTRACTED</h2>
+          <p id="result-sub" class="result-sub"></p>
+          <div class="result-stats">
+            <div><span>TIME</span><strong id="result-time" class="mono">0.0s</strong></div>
+            <div><span>FIRST DETECT</span><strong id="result-detect">NONE</strong></div>
+            <div><span>AI MODE</span><strong id="result-mode">SMART</strong></div>
+          </div>
+          <div class="result-actions">
+            <button id="btn-play-again" class="btn-primary" type="button">PLAY AGAIN (R)</button>
+            <button id="btn-switch-compare" class="btn-secondary" type="button">Retry in SIMPLE Mode</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide-Over Play-Test Log & CSV Export Drawer -->
+      <aside id="telemetry-drawer" class="drawer" aria-label="Play-Test Log Drawer">
+        <div class="drawer-header">
+          <div>
+            <h3>Play-Test Log</h3>
+            <span class="drawer-sub">Smart vs. Simple comparison telemetry</span>
+          </div>
+          <button id="drawer-close" class="close-btn" type="button" aria-label="Close drawer">✕</button>
+        </div>
+
+        <label class="drawer-tester">
+          <span>Tester Name / ID</span>
+          <input id="drawer-tester-id" type="text" maxlength="24" placeholder="Tester-01" />
+        </label>
+
+        <div class="compare-cards">
+          <div class="cmp-card smart">
+            <div class="cmp-head">SMART AI</div>
+            <div class="cmp-metric"><span id="stat-smart-rate">—</span><small>Catch Rate</small></div>
+            <div class="cmp-sub">Avg catch: <strong id="stat-smart-time">—</strong> · <span id="stat-smart-count">0 rounds</span></div>
+          </div>
+          <div class="cmp-card simple">
+            <div class="cmp-head">SIMPLE AI</div>
+            <div class="cmp-metric"><span id="stat-simple-rate">—</span><small>Catch Rate</small></div>
+            <div class="cmp-sub">Avg catch: <strong id="stat-simple-time">—</strong> · <span id="stat-simple-count">0 rounds</span></div>
+          </div>
+        </div>
+
+        <div class="drawer-table-wrap">
+          <table class="telemetry-table">
+            <thead>
+              <tr>
+                <th>Tester</th>
+                <th>Level</th>
+                <th>Mode</th>
+                <th>Result</th>
+                <th>Time</th>
+                <th>Detect</th>
+              </tr>
+            </thead>
+            <tbody id="telemetry-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="drawer-actions">
+          <button id="btn-export-csv" class="btn-primary full" type="button">Export CSV (for Google Sheets)</button>
+          <button id="btn-clear-log" class="btn-ghost" type="button">Clear Log</button>
+        </div>
+      </aside>
+    </div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
